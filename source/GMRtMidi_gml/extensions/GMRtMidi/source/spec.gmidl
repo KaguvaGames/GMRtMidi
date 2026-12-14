@@ -1,0 +1,219 @@
+[gml_api]
+module GMRtMidi;
+
+// GMRtMidi: MIDI input and output for GameMaker, powered by RtMidi (Gary P. Scavone, MIT-style licence).
+//
+// Backends: Windows Multimedia (WinMM) on Windows, CoreMIDI on macOS and iOS, ALSA on Linux, the browser's Web MIDI
+// API on HTML5 (GMRtMidi.js: Chrome, Edge, Firefox; no virtual ports; sysex needs the visitor's permission; a browser
+// without Web MIDI, such as Safari, answers Unsupported). Off-platform (Android, consoles) every call returns
+// undefined and does nothing.
+//
+// Ports: rtmidi_in_port_count() / rtmidi_in_port_name(i) list the system's MIDI sources (keyboards, other apps'
+// virtual outputs), rtmidi_out_port_* its destinations (synths, other apps' virtual inputs). The lists are read
+// again on every call; indexes can change when a device is plugged in or out, so open ports by name when you can
+// (rtmidi_in_find_port / rtmidi_out_find_port).
+// Handles: rtmidi_in_open* / rtmidi_out_open* return a handle > 0 or a negative RtMidiError. Every other call
+// that can fail returns an RtMidiError (Ok = 0); rtmidi_get_last_error() has the details as text.
+// Input: rtmidi_in_open(index, callback) calls callback(handle, bytes, delta_seconds) for every message, on the game
+// thread at the start of the next frame (bytes: an array of 0..255; delta_seconds: time since the port's previous
+// message). Callbacks are the queue: there is nothing to poll.
+// Hot-plug: rtmidi_hotplug_set_callback(callback, interval_ms) reports ports that appear or disappear.
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------------------------------------------------
+
+[global, bind = typed_gml]
+enum RtMidiError : int32
+{
+    Ok = 0,
+    InvalidHandle = -1,     // not a handle, already closed, or an input handle given to an output call (or back)
+    InvalidArgument = -2,   // out of range (channel 0..15, data 0..127, empty message, bad buffer offset / size)
+    PortNotFound = -3,      // no port at that index / with that name (it may have been unplugged)
+    DriverError = -4,       // the OS refused (port busy in another app, device gone)
+    SystemError = -5,
+    Unsupported = -6,       // not on this platform (virtual ports on Windows)
+    Failed = -7             // anything else (see rtmidi_get_last_error)
+}
+
+// RtMidi's backends (rtmidi_get_api)
+[global, bind = typed_gml]
+enum RtMidiApi : int32
+{
+    Unspecified = 0,
+    MacOSXCore = 1,
+    LinuxAlsa = 2,
+    UnixJack = 3,
+    WindowsMM = 4,
+    Dummy = 5,
+    WebMidi = 6,
+    WindowsUWP = 7,
+    AndroidAMidi = 8
+}
+
+// Hot-plug callback: which list the port belongs to
+[global, bind = typed_gml]
+enum RtMidiDirection : int32
+{
+    Input = 0,
+    Output = 1
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Library
+// ---------------------------------------------------------------------------------------------------------------------
+
+// "RtMidi x.y.z (extension a.b.c)"
+[global, bind = typed_gml]
+function rtmidi_get_version() : string;
+
+// The backend in use (RtMidiApi)
+[global, bind = typed_gml]
+function rtmidi_get_api() : int32;
+
+// "Windows MultiMedia", "CoreMidi", "ALSA"...
+[global, bind = typed_gml]
+function rtmidi_get_api_name() : string;
+
+// The last error as text ("" when the last call worked)
+[global, bind = typed_gml]
+function rtmidi_get_last_error() : string;
+
+// The name other apps see for this game's MIDI client (CoreMIDI / ALSA), for ports opened after this call.
+// Default "GameMaker"
+[global, bind = typed_gml]
+function rtmidi_set_client_name(name : string) : int32;
+
+// Closes every port, stops hot-plug, forgets every callback. Called by itself at game end
+[global, finish_fn, bind = typed_gml]
+function rtmidi_shutdown() : unit;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Port lists
+// ---------------------------------------------------------------------------------------------------------------------
+
+// MIDI sources this game can read from (negative = RtMidiError)
+[global, bind = typed_gml]
+function rtmidi_in_port_count() : int32;
+
+// "" when the index is out of range
+[global, bind = typed_gml]
+function rtmidi_in_port_name(index : int32) : string;
+
+// The first input port whose name contains name_part (case-insensitive), or -1
+[global, bind = typed_gml]
+function rtmidi_in_find_port(name_part : string) : int32;
+
+// MIDI destinations this game can send to (negative = RtMidiError)
+[global, bind = typed_gml]
+function rtmidi_out_port_count() : int32;
+
+[global, bind = typed_gml]
+function rtmidi_out_port_name(index : int32) : string;
+
+// The first output port whose name contains name_part (case-insensitive), or -1
+[global, bind = typed_gml]
+function rtmidi_out_find_port(name_part : string) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Input
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Opens input port index: every message calls callback(handle, bytes, delta_seconds). Returns a handle > 0 or a
+// negative RtMidiError. By default sysex, timing clock and active sensing are ignored: see rtmidi_in_ignore_types.
+[global, bind = typed_gml]
+function rtmidi_in_open(index : int32, callback : func) : int32;
+
+// Creates a virtual input port other apps can send to (macOS, iOS, Linux; Unsupported on Windows); every message
+// calls callback(handle, bytes, delta_seconds)
+[global, bind = typed_gml]
+function rtmidi_in_open_virtual(port_name : string, callback : func) : int32;
+
+[global, bind = typed_gml]
+function rtmidi_in_close(handle : int32) : int32;
+
+// true while the handle is open and its device is still there
+[global, bind = typed_gml]
+function rtmidi_in_is_open(handle : int32) : bool;
+
+// The port's name as it was when opened
+[global, bind = typed_gml]
+function rtmidi_in_get_name(handle : int32) : string;
+
+// true = drop that kind of message. Defaults: sysex true, timing (clock, MTC) true, active sensing true
+[global, bind = typed_gml]
+function rtmidi_in_ignore_types(handle : int32, sysex : bool, timing : bool, active_sensing : bool) : int32;
+
+// Replaces the port's callback
+[global, bind = typed_gml]
+function rtmidi_in_set_callback(handle : int32, callback : func) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Output
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Opens output port index. Returns a handle > 0 or a negative RtMidiError
+[global, bind = typed_gml]
+function rtmidi_out_open(index : int32) : int32;
+
+// Creates a virtual output port other apps can read from (macOS, iOS, Linux; Unsupported on Windows)
+[global, bind = typed_gml]
+function rtmidi_out_open_virtual(port_name : string) : int32;
+
+[global, bind = typed_gml]
+function rtmidi_out_close(handle : int32) : int32;
+
+[global, bind = typed_gml]
+function rtmidi_out_is_open(handle : int32) : bool;
+
+[global, bind = typed_gml]
+function rtmidi_out_get_name(handle : int32) : string;
+
+// Sends size bytes from offset in buffer as one message (a channel message, or a whole sysex F0 ... F7)
+[global, bind = typed_gml]
+function rtmidi_out_send(handle : int32, [type_hint=buffer] data, offset : int32, size : int32) : int32;
+
+// channel 0..15, note 0..127, velocity 0..127 (velocity 0 = note off for most synths)
+[global, bind = typed_gml]
+function rtmidi_out_note_on(handle : int32, channel : int32, note : int32, velocity : int32) : int32;
+
+[global, bind = typed_gml]
+function rtmidi_out_note_off(handle : int32, channel : int32, note : int32, velocity : int32) : int32;
+
+// Control change: controller 0..127, value 0..127
+[global, bind = typed_gml]
+function rtmidi_out_control_change(handle : int32, channel : int32, controller : int32, value : int32) : int32;
+
+// program 0..127
+[global, bind = typed_gml]
+function rtmidi_out_program_change(handle : int32, channel : int32, program : int32) : int32;
+
+// value -8192..8191 (0 = centre)
+[global, bind = typed_gml]
+function rtmidi_out_pitch_bend(handle : int32, channel : int32, value : int32) : int32;
+
+// Channel pressure (aftertouch) 0..127
+[global, bind = typed_gml]
+function rtmidi_out_channel_pressure(handle : int32, channel : int32, pressure : int32) : int32;
+
+// All Notes Off + All Sound Off + reset controllers on all 16 channels (panic button)
+[global, bind = typed_gml]
+function rtmidi_out_all_notes_off(handle : int32) : int32;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Hot-plug
+// ---------------------------------------------------------------------------------------------------------------------
+
+// Checks the port lists every interval_ms (100..10000) on a background thread and calls
+// callback(direction, port_name, connected) on the game thread for every port that appears (connected = true) or
+// disappears (false). direction: RtMidiDirection. Open handles whose port disappears stop being open
+// (rtmidi_in_is_open / rtmidi_out_is_open return false): close them, then open the port again when it comes back.
+// Calling it again replaces the callback and interval.
+// Windows: WinMM keeps one device list per process, and inside the GameMaker runner devices added after the game
+// started were not listed in our tests (devices removed may stay listed too). Plugged-in devices show up after
+// the game restarts. macOS / iOS (CoreMIDI) and Linux (ALSA) report both ways while running.
+[global, bind = typed_gml]
+function rtmidi_hotplug_set_callback(callback : func, interval_ms : int32) : int32;
+
+[global, bind = typed_gml]
+function rtmidi_hotplug_stop() : int32;

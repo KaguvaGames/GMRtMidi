@@ -1,0 +1,45 @@
+{
+  "$schema": "./extgen.schema.json",
+  "input": "spec.gmidl",
+  "root": "./",
+  "profile": "Full",
+  "gamemaker": {
+    "wrappers": {
+      "outputFile": "../../../scripts/GMRtMidi_API/GMRtMidi_API.gml"
+    },
+    "runtime": {
+      "outputFile": "../../../scripts/ExtensionCore_api/ExtensionCore_api.gml"
+    },
+    "extension": {
+      "mode": "patch",
+      "outputFile": "../../../extensions/GMRtMidi/GMRtMidi.yy",
+      "patchFrameworks": true
+    },
+    "injectors": {}
+  },
+  "targets": {
+    "sourceFolder": "./native",
+    "sourceFile": "{0}_native",
+    "windows": {},
+    "macos": {},
+    "linux": {},
+    "ios": {
+      "mode": "native"
+    }
+  },
+  "extras": {
+    "docs": {
+      "outputFile": "../../../../../docs/extgen_docs.js"
+    }
+  },
+  "build": {
+    "emitCmake": true,
+    "cmake": {
+      "cppStandard": 17,
+      "cppExtensions": false,
+      "strictWarnings": true,
+      "useThirdParty": true,
+      "emitPresets": true
+    }
+  }
+}

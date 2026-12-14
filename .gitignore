@@ -1,0 +1,10 @@
+# CMake build trees
+out/
+CMakeUserPresets.json
+
+# Built native libraries (rebuild with CMake; see README)
+
+# GameMaker / Igor output
+output/
+*.resource_order
+*.old
