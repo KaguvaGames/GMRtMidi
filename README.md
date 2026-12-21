@@ -162,6 +162,11 @@ The post-build steps copy `GMRtMidi.dll`, `libGMRtMidi.dylib`, `libGMRtMidi.so` 
 iOS zip into `iOSSourceFromMac/`. RtMidi is compiled as an object library inside `GMRtMidi`, so the iOS static
 library carries it; the extension links `CoreMIDI.framework` on iOS.
 
+## Support
+
+GMRtMidi is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva Games
+on Ko-fi: https://ko-fi.com/kaguva. Tips pay for new extensions and test devices. They are never required.
+
 ## Licence
 
 GMRtMidi: free to use, also in games you sell. Your game's credits must say "Uses GMRtMidi by Kaguva Games". See [LICENSE](LICENSE).
