@@ -6,6 +6,19 @@ get told when devices are plugged in or out. On HTML5 the same API runs on the b
 
 SoundFont playback (FluidSynth) is a separate extension.
 
+## When to use it
+
+**A good choice for:**
+
+- Games played with a real MIDI keyboard or pads, and tools that send notes to synthesizers.
+- Music programs that talk to other apps on the same computer through virtual MIDI ports (macOS, Linux and iOS).
+
+**Better with something else:**
+
+- Playing .mid files or instrument sounds in the game: use GMFluidSynth, because this one only sends and receives MIDI messages.
+- Android games and web games in Safari: it does nothing there, so offer the computer keyboard or touch.
+- Windows games where players plug a keyboard in during play: Windows may not show it until the game restarts.
+
 ## Platforms
 
 | Platform | Backend | Status |
