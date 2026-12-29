@@ -177,11 +177,11 @@ library carries it; the extension links `CoreMIDI.framework` on iOS.
 
 ## Support
 
-GMRtMidi is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva Games
+GMRtMidi is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva
 on Ko-fi: https://ko-fi.com/kaguva. Tips pay for new extensions and test devices. They are never required.
 
 ## Licence
 
-GMRtMidi: free to use, also in games you sell. Your game's credits must say "Uses GMRtMidi by Kaguva Games". See [LICENSE](LICENSE).
+GMRtMidi: free to use, also in games you sell. Your game's credits must say "Uses GMRtMidi by Kaguva". See [LICENSE](LICENSE).
 RtMidi: its own MIT-style licence, in
 [third_party/rtmidi/LICENSE](source/GMRtMidi_gml/extensions/GMRtMidi/source/third_party/rtmidi/LICENSE).
